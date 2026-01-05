@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>AWS Image Upload</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f8;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+        .container {
+            background: #fff;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            width: 350px;
+            text-align: center;
+        }
+        h2 {
+            margin-bottom: 20px;
+        }
+        input[type="file"] {
+            margin: 15px 0;
+        }
+        button {
+            background: #0073e6;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #005bb5;
+        }
+        #status {
+            margin-top: 15px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Upload Image</h2>
+
+    <input type="file" id="fileInput" accept="image/*">
+    <br>
+
+    <button onclick="uploadImage()">Upload</button>
+
+    <p id="status"></p>
+</div>
+
+<script>
+async function uploadImage() {
+    const fileInput = document.getElementById("fileInput");
+    const status = document.getElementById("status");
+
+    if (!fileInput.files.length) {
+        status.innerText = "❌ Please select an image";
+        return;
+    }
+
+    const file = fileInput.files[0];
+
+    status.innerText = "⏳ Requesting upload URL...";
+
+    // 🔴 Replace this with your API Gateway endpoint
+    const apiUrl = "https://qk4e1ouwyd.execute-api.ap-south-1.amazonaws.com/get-upload-url";
+
+    try {
+        // 1️⃣ Get presigned URL
+        const response = await fetch(apiUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                fileName: file.name,
+                fileType: file.type
+            })
+        });
+
+        const data = await response.json();
+        const uploadUrl = data.uploadUrl;
+
+        // 2️⃣ Upload file to S3
+        status.innerText = "⏳ Uploading image to S3...";
+
+        await fetch(uploadUrl, {
+            method: "PUT",
+            headers: { "Content-Type": file.type },
+            body: file
+        });
+
+        status.innerText = "✅ Upload successful! Image processing started.";
+
+    } catch (error) {
+        console.error(error);
+        status.innerText = "❌ Upload failed. Check console.";
+    }
+}
+</script>
+
+</body>
+</html>
